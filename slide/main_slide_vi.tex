@@ -145,6 +145,24 @@
   \end{center}
 \end{frame}
 
+\begin{frame}{Nội dung trình bày}
+  \begin{enumerate}
+    \setlength{\itemsep}{0.25cm}
+    \item \textbf{Bài toán và cách đánh giá}\\
+      {\small\color{Slate} Hạn chế của CLIP, ba cấp độ và quy trình truy hồi.}
+    \item \textbf{Dữ liệu và tiền xử lý}\\
+      {\small\color{Slate} Visual Genome, DB15K, FB15K-237-IMG và ViHeritage-MMKG tiếng Việt.}
+    \item \textbf{Cấp độ 1: đồ thị trong từng ảnh}\\
+      {\small\color{Slate} GAT trên Visual Genome; kết quả, ablation và giải thích.}
+    \item \textbf{Cấp độ 2: đồ thị tri thức đa phương thức}\\
+      {\small\color{Slate} AdaMF trên DB15K và FB15K-237-IMG.}
+    \item \textbf{Cấp độ 3: áp dụng cho di sản Việt Nam}\\
+      {\small\color{Slate} Truy hồi và kiểm chứng giải thích trên ViHeritage-MMKG.}
+    \item \textbf{Thảo luận và kết luận}\\
+      {\small\color{Slate} Những kết quả được hỗ trợ bởi thực nghiệm và các giới hạn còn lại.}
+  \end{enumerate}
+\end{frame}
+
 \begin{frame}{Hạn chế của CLIP với truy vấn quan hệ}
   \begin{columns}[c]
     \begin{column}{0.50\textwidth}
@@ -281,37 +299,150 @@
         \end{itemize}
       \end{block}
       \begin{exampleblock}{Kiểm soát dữ liệu}\footnotesize
-        Khử trùng trước khi chia ảnh. Đặc trưng thị giác của thực thể MMKG chỉ dùng ảnh train. Chi tiết tiền xử lý đặt trước từng phương pháp.
+        Khử trùng trước khi chia ảnh. Ở MMKG, các tập có thể chung thực thể; đặc trưng thị giác thực thể chỉ dùng ảnh train. Phần tiếp theo trình bày dữ liệu của cả ba cấp độ trước khi đi vào mô hình.
       \end{exampleblock}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{\leveltag{L1Blue}{CẤP ĐỘ 1} Dữ liệu và tiền xử lý Visual Genome}
+% ===========================================================================
+% Dữ liệu: trình bày tập trung trước các phương pháp của Cấp độ 1--3.
+% Nguồn đối chiếu: report/Chapter3--4, process_data_note_nghiep.md,
+%                 our_run_result/data/MMKG/DATA_CARD.md.
+% ===========================================================================
+\begin{frame}[shrink=5]{\leveltag{HCMUSBlue}{DỮ LIỆU} Visual Genome: từ scene graph đến đầu vào GAT}
   \begin{columns}[t]
     \begin{column}{0.48\textwidth}
-      \begin{block}{Dữ liệu sử dụng}\footnotesize
-        \textbf{104.426 ảnh}, sử dụng scene graph có sẵn.\\[0.12cm]
-        \begin{tabularx}{\linewidth}{@{}Xr@{}}
-          \toprule Tập & Số ảnh\\ \midrule
-          Train & 83.540\\ Validation & 10.443\\ Test & 10.443\\ \bottomrule
-        \end{tabularx}
+      \begin{block}{Dữ liệu ban đầu và lý do xử lý}\footnotesize
+        Ảnh, mô tả vùng và scene graph có sẵn: vật thể cùng các quan hệ như \texttt{holding}, \texttt{on}.\\[0.10cm]
+        \textbf{Chưa phải đầu vào GAT}: cần đồ thị số hóa và đặc trưng đồng nhất cho nút, cạnh.\\[0.10cm]
+        \textbf{Nguy cơ rò rỉ}: ảnh trùng hoặc gần trùng có thể xuất hiện ở các tập khác nhau nếu chia ảnh độc lập.
       \end{block}
-      \begin{exampleblock}{Kiểm soát rò rỉ dữ liệu}\footnotesize
-        Gom ảnh trùng theo SHA-256 và gần trùng theo pHash (khoảng cách $\le6$) \textbf{trước khi chia tập}. Các ảnh cùng cụm luôn thuộc cùng một tập.
-      \end{exampleblock}
     \end{column}
     \begin{column}{0.50\textwidth}
-      \begin{block}{Đồ thị và đặc trưng đầu vào}\footnotesize
+      \begin{block}{Kết quả và ý nghĩa với mô hình}\footnotesize
         \begin{itemize}
-          \item Mỗi ảnh có một đồ thị riêng: nút ảnh, nút vật thể và quan hệ trong scene graph.
-          \item Nút vật thể dùng tên đã chuẩn hóa như \texttt{child}, \texttt{ball}; tên quan hệ như \texttt{holding}, \texttt{on}.
-          \item Thêm cạnh \texttt{contains}, cạnh đảo và cờ \texttt{edge\_is\_reverse}.
-          \item CLIP ViT-B/32 mã hóa ảnh, tên vật thể và tên quan hệ thành đặc trưng 512 chiều; giữ cố định khi học GAT.
+          \item \textbf{Đồ thị riêng cho từng ảnh}: nút ảnh, vật thể và quan hệ đủ cấu trúc để GAT học tương tác trong ảnh.
+          \item \textbf{Vector CLIP 512 chiều} cho ảnh, tên vật thể và quan hệ: đầu vào số đồng nhất, cố định khi học GAT.
+          \item \textbf{Cạnh chứa, cạnh đảo và cờ chiều}: truyền tin hai chiều, phân biệt hướng và hỗ trợ can thiệp cạnh cho XAI.
+          \item \textbf{Cụm ảnh trùng/gần trùng cùng tập}: hạn chế rò rỉ khi đánh giá CLIP và CLIP+GAT.
         \end{itemize}
       \end{block}
     \end{column}
   \end{columns}
+  \begin{exampleblock}{Sau xử lý: đồ thị từng ảnh và bản chia chống trùng}\footnotesize
+    \textbf{104.426 ảnh/đồ thị}; train / validation / test: \textbf{83.540 / 10.443 / 10.443}.
+    Ảnh cùng cụm trùng luôn thuộc một tập; không có cạnh nối giữa các ảnh.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}[shrink=5]{\leveltag{HCMUSBlue}{DỮ LIỆU} DB15K: làm sạch validation và bổ sung truy hồi ảnh}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Dữ liệu ban đầu và lý do xử lý}\footnotesize
+        Benchmark \textbf{hoàn thiện đồ thị tri thức (KGC)} của AdaMF: 12.842 thực thể, 279 quan hệ; đặc trưng ở cấp thực thể.\\[0.10cm]
+        \textbf{Thiếu giao thức truy hồi ảnh}: chưa có chỉ mục ảnh, tập ứng viên hay ánh xạ truy vấn--ảnh đúng.\\[0.10cm]
+        \textbf{Validation không độc lập}: 2.423 dòng trùng dư; 6.584 bộ ba duy nhất trùng train, 824 trùng test. Không phù hợp để chọn mô hình mới.
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Kết quả và ý nghĩa với mô hình}\footnotesize
+        \begin{itemize}
+          \item \textbf{KG và đặc trưng khớp ID thực thể}: AdaMF dung hợp để chấm bộ ba; vector thị giác ở mô hình chỉ gộp từ ảnh train.
+          \item \textbf{Validation mới không trùng train/test}, cạnh đảo cùng quan hệ không chéo train/val: dùng chọn checkpoint và trọng số.
+          \item \textbf{Ảnh CLIP 512 chiều, có chỉ mục thực thể}: nối điểm KG xuống ảnh, kết hợp CLIP để xếp hạng ảnh.
+          \item \textbf{Truy vấn trực tiếp, gián tiếp head/tail}, nhiều ảnh đúng theo tập: đánh giá truy hồi ngữ nghĩa và quan hệ.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \begin{exampleblock}{Sau xử lý: dùng bản chia sạch cho thí nghiệm mới}\footnotesize
+    Bộ ba train / validation / test: \textbf{71.300 / 7.922 / 9.902}; \textbf{25.925 ảnh}.
+    Chọn checkpoint và trọng số trên validation mới; không trộn với bản tái lập gốc.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}[shrink=5]{\leveltag{HCMUSBlue}{DỮ LIỆU} FB15K-237-IMG: ghép KG, văn bản và ảnh}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Dữ liệu ban đầu và lý do xử lý}\footnotesize
+        KG FB15K-237, văn bản thực thể và ảnh MMKB nằm ở \textbf{các nguồn riêng}; chưa có bộ dữ liệu đồng nhất cho AdaMF và truy hồi ảnh.\\[0.10cm]
+        Ảnh có kích thước nhỏ, trùng trong một thực thể hoặc \textbf{trùng giữa nhiều thực thể}, gây nhập nhằng nhãn.\\[0.10cm]
+        Một số thực thể không có ảnh; cần chính sách rõ ràng để mô hình không coi vector rỗng là ảnh thật.
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Kết quả và ý nghĩa với mô hình}\footnotesize
+        \begin{itemize}
+          \item \textbf{KG đúng định dạng OpenKE/AdaMF}; ảnh, văn bản khớp ID Freebase: mô hình nhận đúng đặc trưng thực thể.
+          \item \textbf{Ảnh/văn bản mã hóa 512 chiều}, có chỉ mục: hỗ trợ dung hợp cấp thực thể và xếp hạng cấp ảnh.
+          \item \textbf{98,07\% thực thể có ảnh}; 280 thực thể thiếu ảnh có vector 0 và mask để AdaMF bỏ qua phương thức thiếu.
+          \item \textbf{Đã loại ảnh trùng chéo thực thể}; cụm trùng không chéo tập. Truy vấn--ảnh đúng--ứng viên theo tập hỗ trợ đánh giá retrieval.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \begin{exampleblock}{Sau xử lý: dữ liệu đa phương thức căn chỉnh theo thực thể}\footnotesize
+    \textbf{14.541 thực thể; 237 quan hệ; 139.814 ảnh}.
+    Ảnh train / val / test: \textbf{111.906 / 13.971 / 13.937}.
+    DB15K và FB15K tách ảnh theo cụm trùng, không tách biệt thực thể.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}[shrink=5]{\leveltag{HCMUSBlue}{DỮ LIỆU} ViHeritage-MMKG: xây dữ liệu di sản tiếng Việt}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Nguồn ban đầu và lý do xây dựng}\footnotesize
+        \textbf{Wikidata}: thực thể, quan hệ, nhãn, mô tả, tọa độ và năm khởi lập.\\[0.07cm]
+        \textbf{Wikipedia tiếng Việt}: 2--3 câu mở đầu bài viết.\\[0.07cm]
+        \textbf{Wikimedia Commons}: ảnh, tác giả, giấy phép.\\[0.12cm]
+        Các nguồn \textbf{chưa tạo thành benchmark truy hồi tiếng Việt}: cần nối đúng thực thể--văn bản--ảnh, chọn miền, chuẩn hóa quan hệ và tạo truy vấn cùng đáp án.
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Kết quả và ý nghĩa với mô hình}\footnotesize
+        \begin{itemize}
+          \item \textbf{KG di sản nối tỉnh, loại công trình}: cung cấp ngữ cảnh quan hệ cho AdaMF/GAT chấm truy vấn gián tiếp.
+          \item \textbf{15 quan hệ chuẩn hóa}: 13 từ Wikidata, 2 suy từ tọa độ/năm; bổ sung KG thưa, truy vết bộ ba khi giải thích.
+          \item \textbf{Văn bản tiếng Việt gắn thực thể}: nhãn, bí danh, mô tả, mở bài dùng bộ mã hóa đa ngữ cùng không gian CLIP ảnh.
+          \item \textbf{Ảnh gắn ID, nguồn và giấy phép}: ánh xạ điểm KG xuống ảnh để truy hồi và kiểm tra được nguồn dữ liệu.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \begin{exampleblock}{Sau xây dựng: miền tri thức tiếng Việt dùng cho Cấp độ 3}\footnotesize
+    \textbf{150 thực thể} (88 có ảnh), \textbf{15 quan hệ}, \textbf{427 bộ ba};
+    151 bộ ba suy ra (${\approx}35\%$). Dữ liệu nhỏ, thiên về địa danh nổi tiếng.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{\leveltag{HCMUSBlue}{DỮ LIỆU} ViHeritage-MMKG: lọc ảnh và tạo tập đánh giá}
+  \vspace{-0.08cm}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Vì sao ảnh và truy vấn cần xử lý?}\footnotesize
+        Ảnh Commons có thể sai di tích, trùng hoặc là bản đồ, tài liệu, chân dung. Nguồn chưa có truy vấn truy hồi.\\[0.10cm]
+        \textbf{Lọc ảnh}: JPEG/PNG, cạnh ngắn $\ge400$ px, giấy phép tự do; lọc từ khóa và CLIP zero-shot. Khử trùng bằng SHA-256 và cosine CLIP $\ge0.95$.\\[0.10cm]
+        Rà soát ảnh--thực thể: loại 12 ảnh, gồm toàn bộ ảnh category con. Chấm có AI hỗ trợ, chưa kiểm định độc lập nhiều người.
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Chia tập và tạo truy vấn}\footnotesize
+        Bộ ba: mục tiêu 70/15/15 theo quan hệ; cặp đối xứng chung tập, thực thể val/test có trong train.\\[0.08cm]
+        Ảnh chia \textbf{trong từng thực thể}; đặc trưng thị giác chỉ từ ảnh train.\\[0.08cm]
+        Trực tiếp: tên thực thể. Gián tiếp: che thực thể trong bộ ba, tạo câu hỏi tiếng Việt.
+      \end{block}
+      {\footnotesize\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+        \toprule & Train & Val & Test\\ \midrule
+        Bộ ba & 318 & 53 & 56\\
+        Ảnh & 264 & 86 & 88\\ \bottomrule
+      \end{tabularx}}
+    \end{column}
+  \end{columns}
+  \begin{exampleblock}{Sau xử lý: bộ ảnh và truy vấn tiếng Việt}\footnotesize
+    \textbf{438 ảnh}; test gồm \textbf{88 truy vấn trực tiếp, 54 gián tiếp}.
+    Ảnh đúng/ứng viên thuộc cùng tập; lọc các đáp án đúng khác khi xếp hạng gián tiếp.
+  \end{exampleblock}
 \end{frame}
 
 \begin{frame}{\leveltag{L1Blue}{CẤP ĐỘ 1} GAT trên scene graph}
@@ -415,28 +546,6 @@
       \end{block}
     \end{column}
   \end{columns}
-\end{frame}
-
-\begin{frame}{\leveltag{L2Orange}{CẤP ĐỘ 2} Dữ liệu và tiền xử lý MMKG}
-  \begin{columns}[t]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{DB15K}\footnotesize
-        \textbf{12.842 thực thể; 279 quan hệ; 25.925 ảnh}.\\[0.10cm]
-        Official validation có 2.423 dòng trùng dư và chồng lấn train/test; nhóm chia lại train 90/10, seed 2027.\\[0.10cm]
-        Bộ ba sạch train/val: \textbf{71.300 / 7.922}; test chính thức \textbf{9.902} bộ ba giữ nguyên. Nhóm cạnh đảo cùng quan hệ không bị tách qua train/val.
-      \end{block}
-    \end{column}
-    \begin{column}{0.50\textwidth}
-      \begin{block}{FB15K-237-IMG}\footnotesize
-        \textbf{14.541 thực thể; 237 quan hệ; 139.814 ảnh}.\\[0.10cm]
-        Giữ nguyên KG train/val/test. Nối văn bản và ảnh theo ID Freebase; lọc ảnh nhỏ, loại cụm ảnh trùng chéo thực thể.\\[0.10cm]
-        Chia cụm ảnh trùng theo SHA-256, seed 2026. Có 280 thực thể thiếu ảnh: điền vector 0 và dùng modality mask.
-      \end{block}
-    \end{column}
-  \end{columns}
-  \begin{exampleblock}{Đặc trưng và kiểm soát rò rỉ}\footnotesize
-    Ảnh được tách theo cụm trùng, không phải tách thực thể. CLIP tạo vector ảnh 512 chiều; đặc trưng thị giác thực thể chỉ lấy trung bình từ ảnh train. Không dùng test để chọn mô hình hay trọng số kết hợp.
-  \end{exampleblock}
 \end{frame}
 
 \begin{frame}{\leveltag{L2Orange}{CẤP ĐỘ 2} AdaMF trên đồ thị tri thức đa phương thức}
@@ -550,19 +659,13 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{\leveltag{L3Aqua}{CẤP ĐỘ 3} ViHeritage-MMKG: di sản Việt Nam}
+\begin{frame}{\leveltag{L3Aqua}{CẤP ĐỘ 3} Kết quả truy hồi trên ViHeritage-MMKG}
   \begin{columns}[c]
     \begin{column}{0.39\textwidth}
-      \begin{block}{Dữ liệu tự xây}\footnotesize
-        \textbf{Miền}: di sản và danh thắng Việt Nam.\\[0.05cm]
-        \begin{tabularx}{\linewidth}{@{}L{2.65cm}X@{}}
-          Thực thể (có ảnh) & 150 (88)\\[0.04cm]
-          Quan hệ / bộ ba & 15 / 427\\[0.04cm]
-          Bộ ba train/val/test & 318 / 53 / 56\\[0.04cm]
-          Ảnh train/val/test & 264 / 86 / 88\\[0.04cm]
-          Truy vấn test & 88 trực tiếp;\newline54 gián tiếp\\[0.04cm]
-          Bộ ba suy ra & Khoảng 35\%\\
-        \end{tabularx}
+      \begin{block}{Thiết lập thử nghiệm}\footnotesize
+        Huấn luyện \textbf{AdaMF/GAT trên ViHeritage}; CLIP ảnh và bộ mã hóa văn bản đa ngữ.\\[0.10cm]
+        \textbf{3 seed}, xếp hạng \textbf{88 ảnh test}; chọn cấu hình trên validation.\\[0.10cm]
+        Áp dụng phương pháp sang miền mới; chưa kiểm chứng chuyển nguyên checkpoint DB15K/FB15K.
       \end{block}
       {\scriptsize
       \begin{tabular}{@{}lrr@{}}
@@ -571,7 +674,6 @@
         Xáo cạnh & 0.079 & 0.107\\ \bottomrule
       \end{tabular}\\[0.04cm]
       Che văn bản chưa làm giảm MRR; xáo cạnh đưa cả hai mô hình xuống dưới CLIP (0.112).}\par
-      {\scriptsize\color{Slate} Nguồn và giấy phép: Data Card ViHeritage (Wikidata, Wikipedia, Commons).}
     \end{column}
     \begin{column}{0.59\textwidth}
       \centering

@@ -548,46 +548,95 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{\leveltag{L2Orange}{CẤP ĐỘ 2} AdaMF trên đồ thị tri thức đa phương thức}
-  \begin{columns}[c]
-    \begin{column}{0.50\textwidth}
-      \begin{block}{Truy vấn gián tiếp}\scriptsize
-        Không nêu thực thể đích; cho neo và quan hệ để tìm đầu hoặc đuôi bộ ba.\\
-        \textit{Ví dụ: ``Người chịu ảnh hưởng bởi Richard Dawkins'' $\rightarrow$ Hitchens.}
+\begin{frame}{\leveltag{L2Orange}{CẤP ĐỘ 2} Truy hồi ảnh trên đồ thị tri thức đa phương thức}
+  \centering
+  \begin{tikzpicture}[
+    box/.style={draw=LineGray,fill=SoftBg,rounded corners=3pt,
+      align=center,font=\small,inner xsep=5pt,inner ysep=3pt},
+    half/.style={box,text width=6.1cm},
+    wide/.style={box,text width=13.0cm},
+    arrow/.style={-{Latex[length=1.5mm]},Slate,semithick}
+  ]
+    \node[half,draw=none,fill=HCMUSBlue,text=white] (direct) at (-3.45,0)
+      {\textbf{Truy vấn trực tiếp}\\[-2pt]
+       {\footnotesize Nêu tên thực thể đích\\[-2pt]\textit{Tìm ảnh Christopher Hitchens.}}};
+    \node[half,draw=none,fill=HCMUSBlue,text=white] (indirect) at (3.45,0)
+      {\textbf{Truy vấn gián tiếp}\\[-2pt]
+       {\footnotesize Cho thực thể neo và quan hệ\\[-2pt]\textit{Ai chịu ảnh hưởng từ Richard Dawkins?}}};
 
-      \end{block}
-      \vspace{0.02cm}
+    \node[wide] (retrieval) at (0,-1.16)
+      {\textbf{CLIP chọn 1\,000 ảnh ứng viên} theo độ tương đồng văn bản và ảnh};
+    \node[half] (clip) at (-3.45,-2.43)
+      {\textbf{Điểm CLIP}\\
+       {\footnotesize Độ tương đồng truy vấn và ảnh}\\[1pt]
+       $S_{\mathrm{CLIP}}$};
+    \node[half] (entity) at (3.45,-2.24)
+      {\textbf{Ánh xạ ảnh sang thực thể}\\
+       {\footnotesize Điền thực thể vào đầu hoặc đuôi bộ ba}};
+    \node[half] (rotate) at (3.45,-3.36)
+      {\textbf{RotatE chấm điểm bộ ba}\\[1pt]
+       {\footnotesize Dùng checkpoint AdaMF để tính $S_{\mathrm{AdaMF}}$}};
 
-      \vspace{0.01cm}
-      \begin{center}
-      \resizebox{0.94\linewidth}{!}{%
-      \begin{tikzpicture}[
-        n/.style={draw=LineGray,fill=SoftBg,rounded corners=2pt,font=\footnotesize,align=center,text width=1.7cm,inner sep=5pt},
-        ar/.style={-{Latex[length=2mm]},Slate,thick}]
-        \node[n] (t) at (0,0) {Đặc trưng\\văn bản};
-        \node[n] (v) at (2.3,0) {Đặc trưng\\ảnh};
-        \node[n] (g) at (4.6,0) {Nhúng\\cấu trúc};
-        \node[n,fill=L2Orange,text=white,text width=2.7cm] (a) at (2.3,-1.25) {Dung hợp AdaMF};
-        \node[n,text width=2.7cm] (r) at (2.3,-2.4) {Điểm bộ ba RotatE};
-        \draw[ar] (t.south)--(a.north west); \draw[ar] (v)--(a);
-        \draw[ar] (g.south)--(a.north east); \draw[ar] (a)--(r);
-      \end{tikzpicture}}
-      \end{center}
-      {\scriptsize\color{Slate} Thực thể dung hợp ba phương thức; tắt MAT đối nghịch ($\mu=0$).}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Chấm điểm truy vấn}\footnotesize
-        Cho thực thể neo và quan hệ $r$; thử từng thực thể ứng viên làm đầu hoặc đuôi bộ ba.\\[0.10cm]
-        Điểm RotatE phản ánh mức phù hợp của bộ ba; kết hợp với điểm CLIP để xếp hạng lại ảnh.
-      \end{block}
-      \vspace{0.02cm}
-      \begin{block}{Nhóm truy vấn kiểm thử}\scriptsize
-        \textbf{Trực tiếp (Direct)}: Cho tên thực thể (CLIP đã rất mạnh).\\
-        \textbf{Gián tiếp (Indirect)}: 3.195 (DB15K) và 24.564 (FB15K) truy vấn.
-      \end{block}
-      \vspace{0.02cm}
-    \end{column}
-  \end{columns}
+    \node[wide,draw=none,fill=L2Orange,text=white] (score) at (0,-4.49)
+      {\textbf{Chuẩn hóa và dung hợp điểm cho truy vấn gián tiếp}\\[1pt]
+       $S=\alpha_{\mathrm{CLIP}}z(S_{\mathrm{CLIP}})
+        +(1-\alpha_{\mathrm{CLIP}})z(S_{\mathrm{AdaMF}})$
+       \quad{\footnotesize Chọn $\alpha_{\mathrm{CLIP}}$ trên validation}};
+    \node[wide,draw=none,fill=HCMUSBlue,text=white] (rerank) at (0,-5.53)
+      {\textbf{Xếp hạng lại ảnh theo điểm kết hợp giảm dần}};
+
+    \draw[arrow] (direct.south) -- (direct.south |- retrieval.north);
+    \draw[arrow] (indirect.south) -- (indirect.south |- retrieval.north);
+    \draw[arrow] (clip.north |- retrieval.south) -- (clip.north);
+    \draw[arrow] (entity.north |- retrieval.south) -- (entity.north);
+    \draw[arrow] (entity.south) -- (rotate.north);
+    \draw[arrow] (clip.south) -- (clip.south |- score.north);
+    \draw[arrow] (rotate.south) -- (rotate.south |- score.north);
+    \draw[arrow] (score.south) -- (rerank.north);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{\leveltag{L2Orange}{CẤP ĐỘ 2} Huấn luyện mô hình AdaMF}
+  \centering
+  \begin{tikzpicture}[
+    box/.style={draw=LineGray,fill=SoftBg,rounded corners=3pt,
+      align=center,font=\small,inner xsep=5pt,inner ysep=4pt},
+    input/.style={box,text width=3.4cm,minimum height=0.80cm},
+    stage/.style={box,text width=9.8cm},
+    arrow/.style={-{Latex[length=1.5mm]},Slate,semithick}
+  ]
+    \node[input] (text) at (-4.25,0)
+      {\textbf{Textual}\\{\footnotesize Đặc trưng văn bản}};
+    \node[input] (visual) at (0,0)
+      {\textbf{Visual}\\{\footnotesize Đặc trưng hình ảnh}};
+    \node[input] (structure) at (4.25,0)
+      {\textbf{Structural}\\{\footnotesize Nhúng cấu trúc KG}};
+
+    \node[stage,draw=none,fill=L2Orange,text=white] (fusion) at (0,-1.20)
+      {\textbf{Dung hợp thích nghi AdaMF}\\[1pt]
+       $e_f = w_s e_s + w_v e_v + w_t e_t$};
+    \node[stage] (entity) at (0,-2.17)
+      {\textbf{Biểu diễn thực thể đa phương thức}};
+    \node[stage] (rotate) at (0,-3.15)
+      {\textbf{RotatE chấm điểm bộ ba}\\[1pt]
+       $S(h,r,t)=\gamma-\lVert h\circ r-t\rVert$};
+    \node[stage] (train) at (0,-4.30)
+      {\textbf{Tối ưu mô hình}\\{\footnotesize Tăng điểm mẫu dương so với mẫu âm}};
+    \node[stage,draw=none,fill=HCMUSBlue,text=white] (checkpoint) at (0,-5.45)
+      {\textbf{Checkpoint AdaMF}\\{\footnotesize Chọn theo MRR trên validation để dùng khi truy hồi}};
+    \node[font=\footnotesize,text=Slate,align=center] at (0,-6.20)
+      {\textbf{Lưu ý}\quad
+       \textbf{DB15K} chấm điểm bộ ba chính xác.
+       \textbf{FB15K} xếp hạng ảnh phù hợp với truy vấn.};
+
+    \draw[arrow] (text.south) -- (text.south |- fusion.north);
+    \draw[arrow] (visual.south) -- (fusion.north);
+    \draw[arrow] (structure.south) -- (structure.south |- fusion.north);
+    \draw[arrow] (fusion.south) -- (entity.north);
+    \draw[arrow] (entity.south) -- (rotate.north);
+    \draw[arrow] (rotate.south) -- (train.north);
+    \draw[arrow] (train.south) -- (checkpoint.north);
+  \end{tikzpicture}
 \end{frame}
 
 \begin{frame}{\leveltag{L2Orange}{CẤP ĐỘ 2} Kết quả thực nghiệm trên MMKG}
